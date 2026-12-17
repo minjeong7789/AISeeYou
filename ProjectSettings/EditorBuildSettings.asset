@@ -6,7 +6,19 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/Scenes/Intro.unity
+    guid: 03c11670f4074382a1924ec78764b236
+  - enabled: 1
+    path: Assets/Scenes/UniversityExam.unity
+    guid: b633bc6c33604c94b063719f230147d0
+  - enabled: 1
+    path: Assets/Scenes/ToeicExam.unity
+    guid: a5dad57426964a44869a20ae8efa796b
+  - enabled: 1
+    path: Assets/Scenes/CsatExam.unity
+    guid: 4cdd3d39bb5a44fe9c45756aa981be90
+  - enabled: 1
+    path: Assets/Scenes/PracticeRoom.unity
+    guid: 88945ab38d6846b0843c4350bb743fb9
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
