@@ -9,7 +9,10 @@ internal sealed class ExamStudent
     private readonly Transform handDevice;
     private readonly Vector3 raisedHand;
     private readonly float actionDuration;
-    private readonly bool training;
+    private readonly ExamStage stage;
+    private readonly float caution;
+    private readonly bool analogWatch;
+    private bool checkingPocket;
     private readonly Vector3 seat;
     private readonly float restYaw;
     private float nextAction;
@@ -34,12 +37,15 @@ internal sealed class ExamStudent
     internal bool Departing { get; private set; }
 
     internal ExamStudent(ExamRoom room, Transform parent, Vector3 position, int number, ExamDevice device,
-        bool training)
+        ExamStage stage)
     {
         Number = number;
         Device = device;
-        this.training = training;
-        actionDuration = IsCheating ? 2.6f : 1.65f;
+        this.stage = stage;
+        bool training = stage.IsTraining;
+        caution = training ? 0f : Random.value;
+        analogWatch = !training && !IsCheating && Random.value < 0.25f;
+        actionDuration = IsCheating ? stage.Behavior.duration : 1.65f;
         raisedHand = device switch
         {
             ExamDevice.SmartGlasses => new Vector3(0.19f, 1.25f, 0.03f),
@@ -111,6 +117,19 @@ internal sealed class ExamStudent
                 new(0.038f, 0.968f, 0.178f), new(0.018f, 0.018f, 0.016f), new Color(1f, 0.49f, 0.22f));
             indicator.SetActive(false);
         }
+        else if (analogWatch)
+        {
+            handDevice = new GameObject("Analog watch").transform;
+            handDevice.SetParent(Root, false);
+            room.Shape("Leather strap", PrimitiveType.Cube, handDevice, Vector3.zero,
+                new(0.105f, 0.068f, 0.045f), new Color(0.32f, 0.17f, 0.08f));
+            room.Shape("Watch dial", PrimitiveType.Sphere, handDevice, new(0, 0.035f, 0),
+                new(0.074f, 0.018f, 0.074f), Color.white);
+            room.Shape("Minute hand", PrimitiveType.Cube, handDevice, new(0, 0.044f, 0.013f),
+                new(0.006f, 0.004f, 0.028f), frame);
+            room.Shape("Hour hand", PrimitiveType.Cube, handDevice, new(0.009f, 0.044f, 0),
+                new(0.020f, 0.004f, 0.006f), frame);
+        }
         else if (device == ExamDevice.Smartwatch || device == ExamDevice.Smartphone)
         {
             bool watch = device == ExamDevice.Smartwatch;
@@ -143,10 +162,13 @@ internal sealed class ExamStudent
             return;
         }
 
-        bool nearby = (player - seat).sqrMagnitude <= 2.5f * 2.5f;
+        var behavior = stage.Behavior;
+        Vector3 offset = player - seat;
+        offset.y = 0f;
+        bool nearby = !stage.IsTraining && offset.sqrMagnitude <= behavior.radius * behavior.radius;
         // Sample the proximity reaction once per approach.
-        if (!training && nearby && !wasNearby)
-            reacting = Random.value < (IsCheating ? 0.70f : 0.30f);
+        if (nearby && !wasNearby)
+            reacting = Random.value < (IsCheating ? behavior.hideChance : 0.30f);
         if (!nearby)
             reacting = false;
         wasNearby = nearby;
@@ -155,20 +177,31 @@ internal sealed class ExamStudent
         if (nextAction <= 0f)
         {
             actionTime = actionDuration;
-            nextAction = actionTime + (training && IsCheating ? 2f : Random.Range(4f, 8f));
+            // Keep each student's random delays inside the stage limits.
+            float wait = stage.IsTraining && !IsCheating ? Random.Range(4f, 8f)
+                : Mathf.Lerp(behavior.minWait, behavior.maxWait, caution * 0.5f + Random.value * 0.5f);
+            nextAction = actionTime + wait;
+            checkingPocket = !stage.IsTraining && !IsCheating && !analogWatch && Random.value < 0.45f;
         }
         if (reacting)
             actionTime = 0f;
         actionTime = Mathf.Max(0, actionTime - dt);
         float gesture = actionTime > 0f ? Mathf.Sin(Mathf.PI * actionTime / actionDuration) : 0f;
         Pose(gesture);
+        const float glanceDuration = 0.75f;
+        if (Device == ExamDevice.Smartphone && !reacting && nextAction < glanceDuration)
+        {
+            float yaw = Mathf.Clamp(Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg, -65f, 65f);
+            float weight = Mathf.Sin(Mathf.PI * nextAction / glanceDuration);
+            head.localRotation = Quaternion.Slerp(head.localRotation, Quaternion.Euler(-8f, yaw, 0f), weight);
+        }
     }
 
     private bool wasNearby;
 
     private void Pose(float gesture)
     {
-        float glanceDown = Device == ExamDevice.Smartphone || Device == ExamDevice.Smartwatch ||
+        float glanceDown = checkingPocket || analogWatch || Device == ExamDevice.Smartphone || Device == ExamDevice.Smartwatch ||
             Device == ExamDevice.ButtonCamera ? 31f : -15f;
         float glanceSide = Device == ExamDevice.SmartGlasses || Device == ExamDevice.Earbud ? 40f : -23f;
         head.localRotation = Quaternion.Euler(13f + gesture * glanceDown,
@@ -177,12 +210,14 @@ internal sealed class ExamStudent
             indicator.SetActive(gesture > 0.42f && Mathf.Repeat(actionTime, 0.48f) <= 0.26f);
         Vector3 shoulder = new(0.25f, 0.98f, 0.03f);
         Vector3 elbow = Vector3.Lerp(new(0.30f, 0.80f, 0.24f), new(0.42f, 0.96f, 0.15f), gesture);
-        Vector3 hand = Vector3.Lerp(new(0.18f, 0.85f, 0.51f), raisedHand, gesture);
+        Vector3 destination = checkingPocket ? new Vector3(0.29f, 0.65f, 0.10f)
+            : analogWatch ? new Vector3(0.01f, 1.19f, 0.43f) : raisedHand;
+        Vector3 hand = Vector3.Lerp(new(0.18f, 0.85f, 0.51f), destination, gesture);
         AimLimb(arm, shoulder, elbow);
         AimLimb(armLower, elbow, hand);
         if (handDevice != null)
         {
-            bool watch = Device == ExamDevice.Smartwatch;
+            bool watch = analogWatch || Device == ExamDevice.Smartwatch;
             handDevice.gameObject.SetActive(watch || gesture > 0.42f);
             handDevice.localPosition = watch ? Vector3.Lerp(elbow, hand, 0.84f) : hand;
             handDevice.localRotation = Quaternion.Euler(gesture * (watch ? 45f : 60f), 0f, 0f);

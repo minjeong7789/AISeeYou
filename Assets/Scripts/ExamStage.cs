@@ -19,13 +19,13 @@ internal sealed class ExamStage
     internal static readonly ExamStage Training = new(0, "조작 연습", "조작 연습", "PracticeRoom", 0f,
         ExamDevice.SmartGlasses);
 
-    internal static readonly ExamStage University = new(1, "대학 시험", "대학 시험", "UniversityExam", 180f,
+    internal static readonly ExamStage University = new(1, "대학 시험", "대학 시험", "UniversityExam", 90f,
         ExamDevice.SmartGlasses, ExamDevice.SmartGlasses);
 
-    internal static readonly ExamStage Toeic = new(2, "TOEIC 시험", "TOEIC 시험", "ToeicExam", 240f,
+    internal static readonly ExamStage Toeic = new(2, "TOEIC 시험", "TOEIC 시험", "ToeicExam", 60f,
         ExamDevice.SmartGlasses, ExamDevice.Smartwatch, ExamDevice.Earbud, ExamDevice.Smartphone);
 
-    internal static readonly ExamStage Csat = new(3, "수능 시험", "수능 시험", "CsatExam", 300f,
+    internal static readonly ExamStage Csat = new(3, "수능 시험", "수능 시험", "CsatExam", 60f,
         ExamDevice.SmartGlasses, ExamDevice.Smartwatch, ExamDevice.Earbud, ExamDevice.Smartphone);
 
     internal int Number { get; }
@@ -34,6 +34,11 @@ internal sealed class ExamStage
     internal string SceneName { get; }
     internal float Duration { get; }
     internal bool IsTraining => this == Training;
+    internal (float minWait, float maxWait, float duration, float radius, float hideChance) Behavior =>
+        this == Csat ? (15f, 25f, 1.2f, 4f, 0.95f) :
+        this == Toeic ? (8f, 15f, 1.8f, 3f, 0.80f) :
+        IsTraining ? (2f, 2f, 2.6f, 0f, 0f) :
+        (4f, 8f, 2.6f, 2.5f, 0.70f);
     internal bool ShowTargetCount => this != Csat;
     internal bool IsUnlocked => this == University || IsTraining || PlayerPrefs.GetInt(UnlockKey, 0) == 1;
 
@@ -68,9 +73,11 @@ internal sealed class ExamStage
         return roster;
     }
 
+    internal ExamStage Next => this == University ? Toeic : this == Toeic ? Csat : null;
+
     internal ExamStage UnlockNext()
     {
-        ExamStage next = this == University ? Toeic : this == Toeic ? Csat : null;
+        ExamStage next = Next;
         if (next == null || next.IsUnlocked)
             return null;
 

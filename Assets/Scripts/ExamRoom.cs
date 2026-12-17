@@ -92,7 +92,7 @@ internal sealed class ExamRoom
             Label((i + 1).ToString("00"), desk + new Vector3(0, 0.69f, -0.34f), 0.10f, white, root);
             Box("Chair seat", seat + new Vector3(0, 0.42f, -0.03f), new(0.53f, 0.07f, 0.47f), wood, false);
             Box("Chair back", seat + new Vector3(0, 0.67f, -0.25f), new(0.53f, 0.46f, 0.08f), wood, false);
-            students.Add(new ExamStudent(this, root, seat, i + 1, devicesBySeat[i], stage.IsTraining));
+            students.Add(new ExamStudent(this, root, seat, i + 1, devicesBySeat[i], stage));
         }
 
         return students;

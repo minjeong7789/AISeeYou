@@ -100,12 +100,12 @@ public sealed class MainMenu : MonoBehaviour
         Label(new Rect(x + 32, y + 164, 180, 18), "시험 선택", 12, mint);
 
         DrawStageCard(new Rect(x + 32, y + 187, 476, 62), ExamStage.University,
-            "1단계  대학 시험", "3분  ·  스마트 안경 사용자 2명", string.Empty, mint, cream);
+            "1단계  대학 시험", "1분 30초  ·  스마트 안경 사용자 2명", string.Empty, mint, cream);
         DrawStageCard(new Rect(x + 32, y + 259, 476, 62), ExamStage.Toeic,
-            "2단계  TOEIC 시험", "4분  ·  안경 · 시계 · 이어폰 · 휴대전화",
+            "2단계  TOEIC 시험", "1분  ·  안경 · 시계 · 이어폰 · 휴대전화",
             "1단계 F1 점수 80% 이상 달성 시 해금", mint, cream);
         DrawStageCard(new Rect(x + 32, y + 331, 476, 62), ExamStage.Csat,
-            "3단계  수능 시험", "5분  ·  대상 수 비공개 · 단추형 카메라",
+            "3단계  수능 시험", "1분  ·  대상 수 비공개 · 단추형 카메라",
             "TOEIC F1 점수 80% 이상 달성 시 해금", mint, cream);
 
         Fill(new Rect(x + 32, y + 421, 476, 1), new Color(0.32f, 0.45f, 0.41f, 0.55f));

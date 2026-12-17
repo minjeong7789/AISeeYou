@@ -391,7 +391,9 @@ public sealed class ExamSession : MonoBehaviour
         float score = Score;
         bool cleared = stage.IsTraining ? caught == cheaters : score >= PassScore;
         bool campaignCleared = cleared && !preview && stage == ExamStage.Csat;
-        Rect panel = Modal(width, height, 420, unlockedStage != null || campaignCleared ? 317 : 289);
+        ExamStage next = cleared && !preview ? stage.Next : null;
+        float panelHeight = unlockedStage != null || campaignCleared ? 317f : 289f;
+        Rect panel = Modal(width, height, 420, panelHeight + (next != null ? 48f : 0f));
         Label(panel.x + 24, panel.y + 23, 370, 22, $"{stage.BoardTitle} / 결과", 14, Mint);
         string outcome = stage.IsTraining ? "연습 완료" : cleared ? "단계 통과" : "단계 미통과";
         Label(panel.x + 24, panel.y + 49, 370, 48, outcome, 32,
@@ -406,6 +408,9 @@ public sealed class ExamSession : MonoBehaviour
         else if (campaignCleared)
             Label(panel.x + 24, panel.y + 211, 370, 24, "세 시험을 모두 완료했습니다", 16, Mint);
         float actions = panel.yMax - 56;
+        if (next != null && GUI.Button(new Rect(panel.x + 24, actions - 48, 372, 38),
+                $"다음 단계로  ·  {next.Number}단계 {next.Name}", button))
+            SceneManager.LoadScene(next.SceneName);
         if (GUI.Button(new Rect(panel.x + 24, actions, 176, 36), "다시 하기  [R]", button))
             Restart();
         if (GUI.Button(new Rect(panel.x + 220, actions, 176, 36), "인트로로 돌아가기", button))
